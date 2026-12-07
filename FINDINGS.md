@@ -41,6 +41,13 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
 
 ## Log
 
+- 21:40 MoE GPU cache (`--moe-cache-mib`, in our 6 Dec llama.cpp) on the 5090, IQ4_XS, card memory = nvidia-smi total (about 1.4 GiB above
+  llama.cpp's buffer report; the old 16 GB layout `-ncmoe 17` @128K really used 16.2 GiB, too much for a 16 GB card). Decode on fresh prompts / prompt reading (6.7K tokens):
+  16 GB (~14.8 GiB): `-ncmoe 21` 54 / 1,778; `-cmoe --moe-cache-mib 7900` 73-76 / 1,160; `-ncmoe 25 + cache 1700` 64 / 1,610.
+  12 GB (~10.9 GiB): `-ncmoe 26` 50 / 1,753; `-cmoe + cache 5700` 67 / 1,143; `-ncmoe 33 + cache 2800` 60 / 1,304.
+  8 GB (~7.1 GiB): `-ncmoe 33` 43 / 1,501; `-cmoe + cache 2800` 47 / 1,044; `-ncmoe 37 + cache 1400` 38.
+  `--moe-cache-cpu-share 0.3` was slower (42 vs 58 at 8 GB). Cache halves prompt reading; `-cmoe` needs ~18 GB RAM for experts, so 32 GB PC.
+  Scripts: scripts/mc.sh, spd2.py, pp.py.
 - 15:25 RELEASE CHOICE: one file, IQ4_XS (31.8 GB), for 8 / 12 / 16 GB cards with `-ncmoe` 33 / 26 / 17. Uploading privately to
   BlackwellBoy/Qwen4-35B-A3B-BE-GGUF with the imatrix and card (`hf-README.md` in qwen4-be-gguf). Device memory with `-ub 2048`, q8 KV
   (llama.cpp buffer report, + ~0.3 GB CUDA runtime): ncmoe 17 @128K 14,777 MiB, @256K 17,632; ncmoe 26 @64K 9,678, @128K 11,105;

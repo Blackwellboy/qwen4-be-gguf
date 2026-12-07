@@ -24,13 +24,16 @@ that run on every token (attention, the context, and as many experts as fit), a 
 model's 11 GB n-gram table is read straight from your SSD. You keep a proper 4-bit model and long context instead of squeezing a
 2-bit file onto the card.
 
-| Your card | + PC RAM | Context | Speed | Quality vs full precision |
-|---|---|---:|---:|---|
-| **16 GB** | 16 GB | 128K | **66 tok/s** | same GSM8K (195/200), 92% same top token |
-| **12 GB** | 16 GB | 64K | **44-52 tok/s** | same |
-| **8 GB** | 32 GB | 32K | **40 tok/s** | same |
+| Your card | PC RAM | Context | Speed |
+|---|---|---:|---:|
+| **16 GB** | 32 GB | 128K | **75 tok/s** |
+| **12 GB** | 32 GB | 64K | **67 tok/s** |
+| **8 GB** | 32 GB | 32K | **43-47 tok/s** |
 
-One file, one command; only the `-ncmoe` number changes with your card (see below).
+Got only 16 GB of PC RAM? 16 GB cards still get 54 tok/s and 12 GB cards 50 tok/s. Quality is a 4-bit model with full-precision
+GSM8K (195 of 200) and 92% of its next-token picks the same as full precision.
+
+One file, one command; only two numbers change with your card and RAM (see below).
 
 ## At a glance
 
@@ -44,25 +47,29 @@ One file, one command; only the `-ncmoe` number changes with your card (see belo
 
 ## Pick your setup
 
-| Your card | PC RAM | `-ncmoe` | Context | Card memory used | Speed, one user |
-|---|---|---:|---:|---:|---:|
-| **16 GB** | 16 GB or more | 17 | 131,072 | 14.4 GiB | **66 tok/s** (57 after 32K tokens) |
-| **12 GB** | 16 GB or more | 26 | 65,536 | 9.5 GiB | **44-52 tok/s** (42 after 32K tokens) |
-| **8 GB** | 32 GB | 33 | 32,768 | 6.0 GiB | **40 tok/s** (27 after 32K tokens) |
+With 32 GB of PC RAM, put all experts in RAM (`-cmoe`) and give the card's spare memory to llama.cpp's expert cache
+(`--moe-cache-mib`), which keeps the most used experts on the card. With 16 GB of PC RAM, keep some experts on the card (`-ncmoe`).
 
-`-ncmoe N` keeps the experts of the first N layers in PC RAM. If your card also drives your monitors and runs short of memory,
-add 1-2 to N. A 12 GB card that drives no display can use `-c 131072` (10.8 GiB).
+| Your card | PC RAM | Flags | Context | Card memory used | Writing speed | Prompt reading |
+|---|---|---|---:|---:|---:|---:|
+| **16 GB** | 32 GB | `-cmoe --moe-cache-mib 7900` | 131,072 | 14.9 GiB | **73-76 tok/s** | 1,160 tok/s |
+| 16 GB | 16 GB | `-ncmoe 21` | 131,072 | 14.7 GiB | 54 tok/s | 1,780 tok/s |
+| **12 GB** | 32 GB | `-cmoe --moe-cache-mib 5700` | 65,536 | 10.9 GiB | **67 tok/s** | 1,140 tok/s |
+| 12 GB | 16 GB | `-ncmoe 26` | 65,536 | 10.7 GiB | 50 tok/s | 1,750 tok/s |
+| **8 GB** | 32 GB | `-cmoe --moe-cache-mib 2800` | 32,768 | 7.1 GiB | **47 tok/s** | 1,040 tok/s |
+| 8 GB | 32 GB | `-ncmoe 33` | 32,768 | 7.0 GiB | 43 tok/s | 1,500 tok/s |
 
-Reading your prompt runs at about 2,500 tok/s with the batch settings below.
+The cache trades prompt reading for writing speed: pick the `-ncmoe` line if you mostly paste long documents.
+If your card also drives your monitors, lower `--moe-cache-mib` by 500-1000 or raise `-ncmoe` by 1-2.
 
 <details>
 <summary>How we measured</summary>
 
-- Speed: an RTX 5090 limited to each layout's card memory, Ryzen 7 9800X3D, DDR5, `-t 6`, one user, 300-token answers, thinking off.
+- Speed: an RTX 5090 running each layout at the card memory shown (all in-use memory per `nvidia-smi`, CUDA runtime included), Ryzen 7 9800X3D, DDR5, `-t 6`, one user, 300-token answers to fresh prompts, thinking off; prompt reading on a 6,700-token prompt.
   A slower card or CPU will be somewhat lower; most of the time goes to the experts on the CPU, so RAM speed matters most.
 - RAM: on the 12 GB layout the model kept 39-49 tok/s with its RAM capped at 10-14 GB. The 11 GB n-gram table in the file is read
-  from disk as needed, so **keep the file on an SSD**. You need roughly the CPU-side experts (0.4 GB per layer in `-ncmoe`) plus 2 GB.
-- Card memory: llama.cpp's own buffer report with `-ub 2048` and q8 context cache, plus about 0.3 GB for the CUDA runtime.
+  from disk as needed, so **keep the file on an SSD**. You need roughly the CPU-side experts (0.4 GB per layer in `-ncmoe`, about 18 GB with `-cmoe`) plus 2 GB.
+- Card memory: everything the process uses on the card per `nvidia-smi`, about 1.4 GiB more than llama.cpp's own buffer report.
 
 </details>
 
@@ -72,9 +79,9 @@ Reading your prompt runs at about 2,500 tok/s with the batch settings below.
 # 1. Download (31.8 GB)
 hf download BlackwellBoy/Qwen4-35B-A3B-BE-GGUF Qwen4-35B-A3B-BE-IQ4_XS.gguf --local-dir models
 
-# 2. Serve an OpenAI-compatible API at http://127.0.0.1:8080/v1  (12 GB card shown; see the table for yours)
+# 2. Serve an OpenAI-compatible API at http://127.0.0.1:8080/v1  (12 GB card + 32 GB RAM shown; see the table for yours)
 llama-server -m models/Qwen4-35B-A3B-BE-IQ4_XS.gguf --jinja \
-  -ngl 99 -ncmoe 26 -c 65536 -fa on -ctk q8_0 -ctv q8_0 \
+  -ngl 99 -cmoe --moe-cache-mib 5700 -c 65536 -fa on -ctk q8_0 -ctv q8_0 \
   -ub 2048 -b 2048 -t 6 --host 127.0.0.1 --port 8080
 ```
 
@@ -100,7 +107,7 @@ offered. MMLU on 400 questions moves by about ±9 from run to run.
 ### Why 4-bit with RAM offload instead of a smaller file
 
 The usual advice for a 16 GB card is a 2- or 3-bit file that fits in card memory. With this model that trade is poor: the experts
-can sit in PC RAM at 40-66 tok/s, and our 3-bit and 2-bit builds lost 2.5-4x more against full precision (table above) while still
+can sit in PC RAM at 43-76 tok/s, and our 3-bit and 2-bit builds lost 2.5-4x more against full precision (table above) while still
 not fitting on an 8 or 12 GB card without offload anyway.
 
 ### Compared with Unsloth's GGUFs
