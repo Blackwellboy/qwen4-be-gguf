@@ -41,6 +41,11 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
 
 ## Log
 
+- 13:40 Recipe repo (private): github.com/Blackwellboy/qwen4-be-gguf (scripts, mixes, this log). Queued on headchef: per-layer expert precision
+  (`IQ4_XS-B`: layers 0, 1, 38, 39 experts at Q5_K) and llama-quantize `--target-size` at the same size (imatrix-driven per-tensor choice), both vs IQ4_XS.
+  GGUF can't vary precision per expert inside one tensor, so per-layer is the finest split llama.cpp allows. Basalt partial residency vs llama.cpp
+  offload not tested: small-card users run llama.cpp/LM Studio on Windows; Basalt has no Windows build. JMNI-Labs' "PLE in host RAM" is what llama.cpp
+  already does (`per_layer_token_embd` is a CPU input tensor); their 639K KV in 7 GiB = 11.2 KB/token vs ours 13.3 KB/token at q8 (10 QSA layers + indexer K).
 - 03:30 imatrix running on headchef, 5.5 s per 2048-token chunk once nothing else uses the CPU (a parallel Q8_0 quantize on the
   same box pushed it into swap: kswapd at 100%, 13 s/chunk). Don't run llama-quantize next to a BF16 imatrix on a 128 GB Spark.
 - 03:11 DFlash2 drafter converted to GGUF (Q8_0, 431 MB). Upstream converter bug: `DFlash2DraftModel` calls the qwen4exp
