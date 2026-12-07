@@ -41,6 +41,16 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
 
 ## Log
 
+- 02:30 (8 Dec) Cruz (vcruz305) SAGE EXL3 4.65 bpw vs our EXL3 4.5 bpw, same harness: his exllamav3 fork 63dc3d4 (built on headchef
+  `~/qexl`, Aaron approved), `model_diff.py` copy `md_own.py` reading our text (all tokens scored), each pack vs its own BF16 (his vs
+  Qwen/Qwen4-35B-A3B from HF, ours vs Ours-Heretic-BF16). KL(A,B) / top-1:
+  own held-out 16x2048: Cruz 4.65 (BF16 n-gram table) 0.0342 / 93.9%; ours 4.5 (K=4 table) 0.0403 / 93.3%.
+  wikitext 32x512: Cruz 0.0471 / 91.7%; ours 0.0532 / 91.65%.
+  So his 0.029 is partly his test set; on ours he is ~15% lower KL at +0.15 bpw and a BF16 table. Our GGUF table test showed Q8 table = -4%,
+  so most of the rest is bpw + his per-tensor sensitivity allocation. (llama.cpp's KL scores only the second half of each chunk, so the
+  GGUF 0.064 is not directly comparable to these exllamav3 numbers.) Our padded K=4 pack loads fine in his newer fork.
+- 02:30 Merged imatrix (first set + Cruz-style set): IQ4_XS-both 0.0642/92.3% own, 0.0676/89.9% wiki, 194/294. calib2 alone 0.0634/92.2%,
+  0.0689/90.1%, 195/302. Neither beats the current file (0.0644/0.0655); keep the released imatrix.
 - 00:30 (8 Dec) Drafting on small cards (Maya lead), 5090, IQ4_XS, 3 code + 3 prose prompts, 300 tokens, greedy. Card memory matched
   by giving the drafter's memory back from the expert cache (`scripts/dr.sh`, `spd3.py`). Code / prose tok/s:
   16 GB (~15.1 GB): no draft 67 / 75; DFlash2 Q8 72 / 72; MTP 64 / 69. (Over budget at 16.9-17.1 GB: DFlash2 93 / 83, MTP 86 / 80.)
