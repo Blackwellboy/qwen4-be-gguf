@@ -1,0 +1,17 @@
+per_layer_token_embd\.weight=q5_0
+^token_embd\.weight=q6_K
+^output\.weight=q6_K
+ffn_gate_exps=q5_K
+ffn_up_exps=q5_K
+ffn_down_exps=q6_K
+attn_qkv_gate=q6_K
+attn_(q|k|v|output)\.weight=q8_0
+ssm_out=q8_0
+ssm_beta_alpha=q8_0
+hc_(attn|ffn)_(up|down_inject)=q8_0
+(output_hc_|nextn\.hc_head_)(up|down)=q8_0
+ffn_(gate|up|down)_shexp=q8_0
+nextn\.eh_proj=q8_0
+ple_(key|value)=q8_0
+indexer\.(q|k)_proj=q8_0
+ple_conv1d=f16

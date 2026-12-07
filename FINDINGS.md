@@ -1,0 +1,49 @@
+# Small-GPU GGUF quants (12 / 16 / 24 GB cards)
+
+Asked 7 Dec 2026, 02:55 AEDT: good-quality smaller uncensored builds for people with 12, 16 and 24 GB GPUs, with usable context.
+Engine: llama.cpp master 845648f8a (qwen4exp support, MTP and DFlash2 speculative types). Newest entries first in the log.
+
+## Facts that set the sizes
+
+- `per_layer_token_embd` (the n-gram table, 160M rows x 128, 20.5B params) is a CPU input tensor read lazily by row
+  (`TENSOR_READ_LAZY`, `LLM_TENSOR_LAYER_INPUT`). It costs **system RAM, not VRAM**: 11.0 GiB at IQ4_NL.
+  Its rows are 128 wide, so only 32/64/128-block types fit (Q4_0, IQ4_NL, Q5_0, Q8_0, Q2_0, Q1_0); no K-quants.
+- Routed experts: 33.0B params (3 x 11.0B). Everything else that sits on the GPU: about 2.35B.
+- `token_embd` is also on the CPU. So VRAM for weights = file size - n-gram table - token_embd.
+
+## Mixes (`mkmix.py`, first regex wins)
+
+| Name | gate / up / down experts | dense set | n-gram | file (MiB, dry run) |
+|---|---|---|---|---:|
+| IQ2_XXS | IQ2_XXS / IQ2_XXS / IQ2_XS | lean | IQ4_NL | 21,557 |
+| IQ2_M | IQ2_S / IQ2_S / IQ3_XXS | lean | IQ4_NL | 23,853 |
+| IQ3_XXS | IQ3_XXS / IQ3_XXS / IQ3_S | lean | IQ4_NL | 25,657 |
+| IQ3_M | IQ3_S / IQ3_S / IQ4_XS | hi | IQ4_NL | 28,168 |
+| IQ4_XS | IQ4_XS x3 | hi | IQ4_NL | 30,300 |
+| Q4_K_M | Q4_K / Q4_K / Q5_K | hi | IQ4_NL | 32,596 |
+| Q5_K_M | Q5_K / Q5_K / Q6_K | hi | Q5_0 | 39,056 |
+
+Dense "hi": GDN in-proj (`attn_qkv_gate`) Q6_K, QSA attention q/k/v/o Q8_0, `ssm_out` Q8_0, hyper-connection tensors Q8_0,
+shared expert Q8_0, head Q6_K. "lean": Q5_K / Q6_K / Q6_K / Q6_K / Q6_K / Q5_K. Always Q8_0: `ssm_beta_alpha`, MTP `eh_proj`,
+PLE key/value, indexer. QSA kept highest because the dense-mixed work (6 Dec) found the QSA layers are the sensitive ones per byte.
+
+## Calibration (own output)
+
+`build_calib.py`: 1.56M tokens of the 5090's own generations of our uncensored model (`gen_5090.jsonl`: prose 561K, chat 482K,
+code 361K, multilingual 160K; 30% with thinking), rendered with the chat template. 133K further tokens held out for KL (`own-holdout.txt`).
+imatrix: `llama-imatrix -c 2048 --parse-special --nextn --process-output` on our BF16 GGUF, all 764 chunks, on headchef (`stage1.sh`).
+Note: the older `imatrix-own.gguf` from the dense-mixed work has no expert data (11.8 MB), so it can't drive expert quants.
+
+## Measuring (`eval.sh`)
+
+KL / top-1 / PPL against our BF16 on (a) 16 x 2048 tokens of held-out own output and (b) wikitext-2, 32 x 512 (same set as the
+other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) through llama-server.
+
+## Log
+
+- 03:30 imatrix running on headchef, 5.5 s per 2048-token chunk once nothing else uses the CPU (a parallel Q8_0 quantize on the
+  same box pushed it into swap: kswapd at 100%, 13 s/chunk). Don't run llama-quantize next to a BF16 imatrix on a 128 GB Spark.
+- 03:11 DFlash2 drafter converted to GGUF (Q8_0, 431 MB). Upstream converter bug: `DFlash2DraftModel` calls the qwen4exp
+  `set_vocab`, which uses zero-arg `super()` on the wrong class (TypeError). Local fix in `conversion/qwen.py`: run it with
+  `self.__class__` temporarily set to the target class.
+- 03:09 BF16 GGUF converted (112.8 GB). Needs transformers 5.x (4.57 fails on `TokenizersBackend`).
