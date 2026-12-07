@@ -41,6 +41,10 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
 
 ## Log
 
+- 23:45 n-gram table precision (IQ4_XS otherwise identical, `splice.py`): IQ4_NL (31.8 GB) 0.0644/92.4% own, 0.0655/90.2% wiki, 195/294;
+  Q8_0 (42.0 GB) 0.0615/92.3%, 0.0628/90.3%, 193/290; BF16 (~52 GB) 0.0621/92.5%, 0.0654/90.2%, 196/290.
+  Q8 is -4% KL (about 2 standard errors), BF16 no better than Q8 (matches Unsloth: Q8 -6%, BF16 = Q8). Not worth +10 GB of file
+  and PC RAM/SSD for the small-card release; keep IQ4_NL.
 - 23:00 Unsloth same-test (`ucompare.sh`): their UD quants vs the original BF16 (their BF16 GGUF), our held-out text + wikitext + GSM8K/MMLU, same llama.cpp.
   UD-IQ4_XS 32.0 GB: 0.0626/92.57% own, 0.0665/90.31% wiki, GSM8K 194, MMLU 292 (ours IQ4_XS 0.0644/92.4%, 0.0655/90.2%, 195, 294: level).
   UD-Q3_K_XL 30.9 GB: 0.0686/91.54%, 0.0713/89.46%, 196, 284. UD-IQ3_XXS 28.7 GB: 0.0936/90.23%, 0.0961/88.32%, 197, 286
