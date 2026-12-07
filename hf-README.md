@@ -17,9 +17,20 @@ pipeline_tag: text-generation
 
 ---
 
-The uncensored Qwen4-35B-A3B "Blackwell Edition" as one GGUF for **8, 12 and 16 GB graphics cards**. Only 3B of its 35B parameters
-work on each token, so the card holds the attention layers, the context and as many experts as fit, and the rest of the experts
-run from PC RAM at usable speed.
+The uncensored Qwen4-35B-A3B "Blackwell Edition" as one GGUF for **8, 12 and 16 GB graphics cards**.
+
+**You don't need a 32 GB card for a 35B model.** Only 3B of its 35B parameters work on each token. So your card holds the parts
+that run on every token (attention, the context, and as many experts as fit), a little PC RAM holds the rest of the experts, and the
+model's 11 GB n-gram table is read straight from your SSD. You keep a proper 4-bit model and long context instead of squeezing a
+2-bit file onto the card.
+
+| Your card | + PC RAM | Context | Speed | Quality vs full precision |
+|---|---|---:|---:|---|
+| **16 GB** | 16 GB | 128K | **66 tok/s** | same GSM8K (195/200), 92% same top token |
+| **12 GB** | 16 GB | 64K | **44-52 tok/s** | same |
+| **8 GB** | 32 GB | 32K | **40 tok/s** | same |
+
+One file, one command; only the `-ncmoe` number changes with your card (see below).
 
 ## At a glance
 
@@ -85,6 +96,31 @@ plus GSM8K maths and MMLU knowledge (greedy, thinking off, same llama.cpp build 
 
 The 3-bit and 2-bit builds lose 2.5-4x more and don't save card memory you need once experts can sit in RAM, so only IQ4_XS is
 offered. MMLU on 400 questions moves by about ±9 from run to run.
+
+### Why 4-bit with RAM offload instead of a smaller file
+
+The usual advice for a 16 GB card is a 2- or 3-bit file that fits in card memory. With this model that trade is poor: the experts
+can sit in PC RAM at 40-66 tok/s, and our 3-bit and 2-bit builds lost 2.5-4x more against full precision (table above) while still
+not fitting on an 8 or 12 GB card without offload anyway.
+
+### Compared with Unsloth's GGUFs
+
+Unsloth's [Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) quantizes the original (censored) Qwen model.
+Their numbers below are **as Unsloth published them**: KL against the original BF16 over their 11 text sets, measured on a B200.
+Ours are against our own BF16 on our own held-out text. Different texts give different KL, so read the two columns side by side
+only roughly.
+
+| File | Size | KL (who measured, on what) | Same top token |
+|---|---:|---|---:|
+| **This file, IQ4_XS** | 31.8 GB | **0.064** (ours, own held-out text) / 0.066 (ours, wikitext) | 92.4% / 90.2% |
+| Unsloth UD-IQ4_XS | 32.0 GB | 0.053 (Unsloth, 11 sets) | 91.8% |
+| Unsloth UD-Q3_K_XL | 30.9 GB | 0.057 (Unsloth) | 91.4% |
+| Unsloth UD-IQ3_XXS | 28.7 GB | 0.076 (Unsloth) | 90.0% |
+| Unsloth UD-Q4_K_XL | 36.2 GB | 0.038 (Unsloth) | 93.2% |
+
+Both IQ4_XS files are the same size and keep the n-gram table at IQ4_NL (11.5 GB). The differences: this one is the uncensored
+model, its importance data comes from this model's own answers, and the attention and DeltaNet layers stay at 6-8 bits.
+
 
 ## How it was made
 
