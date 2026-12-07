@@ -41,6 +41,14 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
 
 ## Log
 
+- 00:30 (8 Dec) Drafting on small cards (Maya lead), 5090, IQ4_XS, 3 code + 3 prose prompts, 300 tokens, greedy. Card memory matched
+  by giving the drafter's memory back from the expert cache (`scripts/dr.sh`, `spd3.py`). Code / prose tok/s:
+  16 GB (~15.1 GB): no draft 67 / 75; DFlash2 Q8 72 / 72; MTP 64 / 69. (Over budget at 16.9-17.1 GB: DFlash2 93 / 83, MTP 86 / 80.)
+  12 GB (~11 GB): no draft 65 / 66; DFlash2 54 / 57 (11.8 GB); MTP 52 / 55.
+  8 GB: no draft (`-ncmoe 33`, 7.2 GB) 43 / 43; MTP (`-ncmoe 35`, 7.7 GB) 49 / 39; DFlash2 (`-ncmoe 36`, 8.6 GB, over) 45 / 35.
+  Verdict: at equal card memory drafting does not pay on 8-16 GB cards; the drafter's memory is worth more as expert cache. Only helps code when
+  the card has memory to spare. Keep the card's "optional, code only" note. Expert-cache preload (Maya hot profile): llama.cpp has no option;
+  cold-vs-warm gap on our runs is ~5% for the first prompt only, so not worth a patch now.
 - 23:45 n-gram table precision (IQ4_XS otherwise identical, `splice.py`): IQ4_NL (31.8 GB) 0.0644/92.4% own, 0.0655/90.2% wiki, 195/294;
   Q8_0 (42.0 GB) 0.0615/92.3%, 0.0628/90.3%, 193/290; BF16 (~52 GB) 0.0621/92.5%, 0.0654/90.2%, 196/290.
   Q8 is -4% KL (about 2 standard errors), BF16 no better than Q8 (matches Unsloth: Q8 -6%, BF16 = Q8). Not worth +10 GB of file
