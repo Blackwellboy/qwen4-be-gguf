@@ -41,6 +41,14 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
 
 ## Log
 
+- 23:00 Unsloth same-test (`ucompare.sh`): their UD quants vs the original BF16 (their BF16 GGUF), our held-out text + wikitext + GSM8K/MMLU, same llama.cpp.
+  UD-IQ4_XS 32.0 GB: 0.0626/92.57% own, 0.0665/90.31% wiki, GSM8K 194, MMLU 292 (ours IQ4_XS 0.0644/92.4%, 0.0655/90.2%, 195, 294: level).
+  UD-Q3_K_XL 30.9 GB: 0.0686/91.54%, 0.0713/89.46%, 196, 284. UD-IQ3_XXS 28.7 GB: 0.0936/90.23%, 0.0961/88.32%, 197, 286
+  (their 3-bit mixes beat ours: our IQ3_XXS 26.9 GB 0.155, IQ3_M 29.5 GB 0.098).
+- 23:00 Cruz-style calibration set (`gen_calib2.py`, `calib/own-calib2.txt.gz`): 879 two-turn chats written by our model on the 5090
+  (408 multilingual, 374 chat, 59 prose, 38 code; 223 with thinking), 1.24M output tokens; turn 2 is a follow-up in the same language.
+  Queued on headchef (`stage6.sh`): imatrix on it alone and merged with the first set, IQ4_XS from each, usual eval.
+  n-gram table precision: IQ4_XS with the table spliced in at Q8_0 (42.0 GB) and BF16 (`splice.py`), eval queued (`pleq.sh`).
 - 21:40 MoE GPU cache (`--moe-cache-mib`, in our 6 Dec llama.cpp) on the 5090, IQ4_XS, card memory = nvidia-smi total (about 1.4 GiB above
   llama.cpp's buffer report; the old 16 GB layout `-ncmoe 17` @128K really used 16.2 GiB, too much for a 16 GB card). Decode on fresh prompts / prompt reading (6.7K tokens):
   16 GB (~14.8 GiB): `-ncmoe 21` 54 / 1,778; `-cmoe --moe-cache-mib 7900` 73-76 / 1,160; `-ncmoe 25 + cache 1700` 64 / 1,610.

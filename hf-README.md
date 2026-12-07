@@ -112,22 +112,19 @@ not fitting on an 8 or 12 GB card without offload anyway.
 
 ### Compared with Unsloth's GGUFs
 
-Unsloth's [Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) quantizes the original (censored) Qwen model.
-Their numbers below are **as Unsloth published them**: KL against the original BF16 over their 11 text sets, measured on a B200.
-Ours are against our own BF16 on our own held-out text. Different texts give different KL, so read the two columns side by side
-only roughly.
+Unsloth's [Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) quantizes the original Qwen model. We ran their
+files through exactly the same tests as ours, each against its own full-precision model (theirs against the original BF16, ours against
+our BF16), same text, same llama.cpp build:
 
-| File | Size | KL (who measured, on what) | Same top token |
-|---|---:|---|---:|
-| **This file, IQ4_XS** | 31.8 GB | **0.064** (ours, own held-out text) / 0.066 (ours, wikitext) | 92.4% / 90.2% |
-| Unsloth UD-IQ4_XS | 32.0 GB | 0.053 (Unsloth, 11 sets) | 91.8% |
-| Unsloth UD-Q3_K_XL | 30.9 GB | 0.057 (Unsloth) | 91.4% |
-| Unsloth UD-IQ3_XXS | 28.7 GB | 0.076 (Unsloth) | 90.0% |
-| Unsloth UD-Q4_K_XL | 36.2 GB | 0.038 (Unsloth) | 93.2% |
+| File | Size | KL, held-out chat text | KL, wikitext | Same top token | GSM8K, of 200 | MMLU, of 400 |
+|---|---:|---:|---:|---:|---:|---:|
+| **This file, IQ4_XS** | 31.8 GB | **0.064** | **0.066** | 92.4% | 195 | 294 |
+| Unsloth UD-IQ4_XS | 32.0 GB | 0.063 | 0.066 | 92.6% | 194 | 292 |
+| Unsloth UD-Q3_K_XL | 30.9 GB | 0.069 | 0.071 | 91.5% | 196 | 284 |
+| Unsloth UD-IQ3_XXS | 28.7 GB | 0.094 | 0.096 | 90.2% | 197 | 286 |
 
-Both IQ4_XS files are the same size and keep the n-gram table at IQ4_NL (11.5 GB). The differences: this one is the uncensored
-model, its importance data comes from this model's own answers, and the attention and DeltaNet layers stay at 6-8 bits.
-
+At the same size the two IQ4_XS files are level (the differences are inside the error bars). With experts in PC RAM, the smaller
+3-bit files don't buy you anything on these cards, so 4-bit is the one to run.
 
 ## How it was made
 
