@@ -41,6 +41,15 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
 
 ## Log
 
+- 15:25 RELEASE CHOICE: one file, IQ4_XS (31.8 GB), for 8 / 12 / 16 GB cards with `-ncmoe` 33 / 26 / 17. Uploading privately to
+  BlackwellBoy/Qwen4-35B-A3B-BE-GGUF with the imatrix and card (`hf-README.md` in qwen4-be-gguf). Device memory with `-ub 2048`, q8 KV
+  (llama.cpp buffer report, + ~0.3 GB CUDA runtime): ncmoe 17 @128K 14,777 MiB, @256K 17,632; ncmoe 26 @64K 9,678, @128K 11,105;
+  ncmoe 33 @32K 6,108, @64K 6,822.
+- 15:16 Per-layer precision: IQ4_XS-B (experts of layers 0, 1, 38, 39 at Q5_K, +0.5 GB) KL 0.0620/92.5% own, 0.0649/90.6% wiki (IQ4_XS
+  0.0644/92.4%, 0.0655/90.2%): -4% KL, about at the noise edge; not worth a second file. llama-quantize `--target-size` at the same size
+  (imatrix-driven per-tensor choice, dense/PLE locked) is WORSE: 0.0711/91.9%, 0.0765/89.7% (it drops some expert tensors to IQ3_S).
+  n-gram table at Q2_0 (saves 5 GB): 0.1264/89.7%, 0.1646/86.0% - doubles KL, rejected; keep IQ4_NL.
+  Also: IQ3_M 0.098/90.5% (29.5 GB), Q5_K_M 0.036/94.2% (41.0 GB), IQ2_XXS 0.397/80.0% (22.6 GB).
 - 13:40 Recipe repo (private): github.com/Blackwellboy/qwen4-be-gguf (scripts, mixes, this log). Queued on headchef: per-layer expert precision
   (`IQ4_XS-B`: layers 0, 1, 38, 39 experts at Q5_K) and llama-quantize `--target-size` at the same size (imatrix-driven per-tensor choice), both vs IQ4_XS.
   GGUF can't vary precision per expert inside one tensor, so per-layer is the finest split llama.cpp allows. Basalt partial residency vs llama.cpp
