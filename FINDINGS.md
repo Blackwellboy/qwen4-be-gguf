@@ -41,6 +41,11 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
 
 ## Log
 
+- 13:40 (8 Dec) Project Maya v1.2.7 (`maya-qwen4moe`, built from source on the PC: cmake -DMAYA_ENABLE_CUDA=ON -DMAYA_QWEN4MOE_ONLY=ON,
+  sm_120) loads our IQ4_XS as-is ("Qwen4, MTP block present"). On WSL2 it can't use its RAM expert tier: it pins at most 896 MiB on WSL2
+  (`wsl_pin_cap`, q4_os.h:284, "the WSL GPU driver pins about 1 GB"), so at a 16 GB budget it put 5,921 experts in VRAM, 419 in RAM and
+  3,900 "read from the drive when picked": 300 tokens in 20.4 s = 14.7 tok/s (llama.cpp on the same PC/budget: 54-75). Not a fair test of
+  Maya; a fair one needs its native Windows build (prebuilt binary needs Aaron's OK, or VS + CUDA on Windows to build it).
 - 02:30 (8 Dec) Cruz (vcruz305) SAGE EXL3 4.65 bpw vs our EXL3 4.5 bpw, same harness: his exllamav3 fork 63dc3d4 (built on headchef
   `~/qexl`, Aaron approved), `model_diff.py` copy `md_own.py` reading our text (all tokens scored), each pack vs its own BF16 (his vs
   Qwen/Qwen4-35B-A3B from HF, ours vs Ours-Heretic-BF16). KL(A,B) / top-1:
