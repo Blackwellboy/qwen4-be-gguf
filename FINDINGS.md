@@ -41,6 +41,14 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
 
 ## Log
 
+- 14:10 (8 Dec) ISTA-DASLab GSQ-RCO (gradient-searched per-tensor types, stock Qwen), their files with their Q8_0 n-gram table vs the
+  original BF16, our usual tests (`stage7.sh`). KL own / wiki, top-1, GSM8K, MMLU:
+  IQ3_XXS (15.5 GB + 21.8 table): 0.136/88.4%, 0.152/85.4%, 194, 288. IQ3_S (16.6 GB): 0.108/89.7%, 0.122/86.9%, 196, 289.
+  Q2_K_XL (14.5 GB): 0.182/86.5%, 0.194/83.9%, 194, 286. For scale, Unsloth UD-IQ3_XXS (17.2 GB main) 0.094, UD-Q3_K_XL (19.4) 0.069,
+  our IQ4_XS (20.3 GB main) 0.064. Their "100% recovery" is on thinking-on task scores, not KL; per GB Unsloth's 3-bit is a bit better.
+  Their allocation applied to OUR model with our imatrix (`ista2mix.py`, IQ4_NL table): RCO-IQ3_XXS 0.181/86.3%, 0.190, 193, 281;
+  RCO-IQ3_S 0.145/88.0%, 0.158, 193, 270 - worse than their own files (the search is tied to their weights and rounding), so not reusable.
+  The 3-bit class doesn't help our small-card release anyway (experts go to RAM). Their MTP patch is a hash-checked byte patch for their files only.
 - 13:40 (8 Dec) Project Maya v1.2.7 (`maya-qwen4moe`, built from source on the PC: cmake -DMAYA_ENABLE_CUDA=ON -DMAYA_QWEN4MOE_ONLY=ON,
   sm_120) loads our IQ4_XS as-is ("Qwen4, MTP block present"). On WSL2 it can't use its RAM expert tier: it pins at most 896 MiB on WSL2
   (`wsl_pin_cap`, q4_os.h:284, "the WSL GPU driver pins about 1 GB"), so at a 16 GB budget it put 5,921 experts in VRAM, 419 in RAM and
