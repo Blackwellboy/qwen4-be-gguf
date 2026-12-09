@@ -1,5 +1,8 @@
 # Qwen4-35B-A3B BE: small-card GGUF recipe
 
+> **Taking over this project?** See [HANDOFF.md](HANDOFF.md) ("Handoff for Aaron's agent").
+
+
 How the llama.cpp GGUF builds of our uncensored Qwen4-35B-A3B (Heretic s6t149, "Blackwell Edition") for 8 / 12 / 16 GB cards were made
 and measured. The model: [BlackwellBoy/Qwen4-35B-A3B-BE-GGUF](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-GGUF) (its card is
 [hf-README.md](hf-README.md)). Findings and the full running log: [FINDINGS.md](FINDINGS.md).
