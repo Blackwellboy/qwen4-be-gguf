@@ -42,7 +42,7 @@ One file, one command; only two numbers change with your card and RAM (see below
 | **Base** | [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B): 35B parameters, 3B active per token |
 | **File** | `Qwen4-35B-A3B-BE-IQ4_XS.gguf`, 31.8 GB |
 | **Format** | GGUF, experts IQ4_XS; attention, shared expert and DeltaNet layers kept at 6-8 bits; importance data from the model's own answers |
-| **Context** | up to 128K on a 12-16 GB card (the context is cheap: 128K takes 1.7 GB) |
+| **Context** | up to **256K on a 16 GB card, 128K on 12 GB, 64K on 8 GB** (measured with the prompt filled) |
 | **Engine** | [llama.cpp](https://github.com/ggml-org/llama.cpp), a build from 6 Dec 2026 or newer; OpenAI-compatible API |
 
 ## Pick your setup
@@ -66,10 +66,25 @@ layout keeps in RAM (exactly 408 MiB per layer from the file) plus the 0.4 GiB t
 The cache trades prompt reading for writing speed: pick the `-ncmoe` line if you mostly paste long documents.
 If your card also drives your monitors, lower `--moe-cache-mib` by 500-1000 or raise `-ncmoe` by 1-2.
 
+### Want more context?
+
+Shrink the expert cache and the freed card memory holds a much longer context. Measured the same way, but with each prompt filled
+close to the limit (a filled prompt raises peak card memory by 1-2 GB, so the cache is smaller than in the table above).
+PC RAM the model uses is 16.7 GiB on all of these.
+
+| Your card | PC RAM | Flags | Context | Card memory (peak, prompt filled) | Writing, short chat | Writing deep in the context | Reading a long prompt |
+|---|---|---|---:|---:|---:|---:|---:|
+| **16 GB** | 32 GB | `-cmoe --moe-cache-mib 3900` | **262,144** | 14.7 GiB | 53 tok/s | 40 tok/s at 228K | 1,490 tok/s |
+| **12 GB** | 32 GB | `-cmoe --moe-cache-mib 3500` | **131,072** | 10.6 GiB | 55 tok/s | 35 tok/s at 110K | 1,560 tok/s |
+| **8 GB** | 32 GB | `-cmoe --moe-cache-mib 1500` | **65,536** | 6.8 GiB | 35 tok/s | 31 tok/s at 55K | 1,490 tok/s |
+| 8 GB | 32 GB | `-cmoe --moe-cache-mib 300` | 131,072 | 7.5 GiB | 21 tok/s | 19 tok/s at 110K | 1,460 tok/s |
+
+The 8 GB card at 128K works but is slow; 64K is the sweet spot there.
+
 <details>
 <summary>How we measured</summary>
 
-- Speed: an RTX 5090 running each layout at the card memory shown (all in-use memory per `nvidia-smi`, CUDA runtime included), Ryzen 7 9800X3D, DDR5, `-t 6`, one user, 300-token answers to fresh prompts, thinking off; prompt reading on a 6,700-token prompt.
+- Speed: an RTX 5090 running each layout at the card memory shown (all in-use memory per `nvidia-smi`, CUDA runtime included), Ryzen 7 9800X3D, DDR5, `-t 6`, one user, 300-token answers to fresh prompts, thinking off; prompt reading on a 6,700-token prompt (long-context table: a wikitext prompt filled near the limit, then a 200-token answer).
   A slower card or CPU will be somewhat lower; most of the time goes to the experts on the CPU, so RAM speed matters most.
 - RAM: on the `-ncmoe 26` layout the model kept 39-49 tok/s with its RAM capped at 10-14 GB. The 11 GB n-gram table in the file is
   read from disk as needed and is not counted above, so **keep the file on an SSD**; spare RAM caches it and helps a little.

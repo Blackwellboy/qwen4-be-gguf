@@ -23,6 +23,15 @@ One file (`Qwen4-35B-A3B-BE-IQ4_XS.gguf`, 31.8 GB). Measured on an RTX 5090 held
 Common flags: `--jinja -ngl 99 -fa on -ctk q8_0 -ctv q8_0 -ub 2048 -b 2048 -t <physical cores>`. Keep the file on an SSD: its 11 GB
 n-gram table is read from disk as needed and is not counted in the RAM column.
 
+**More context:** shrink the expert cache. Measured with the prompt filled close to the limit:
+
+| Your card | PC RAM | Flags | Context | Card memory (peak, prompt filled) | Writing, short chat | Writing deep in the context | Reading a long prompt |
+|---|---|---|---:|---:|---:|---:|---:|
+| **16 GB** | 32 GB | `-cmoe --moe-cache-mib 3900` | **262,144** | 14.7 GiB | 53 tok/s | 40 tok/s at 228K | 1,490 tok/s |
+| **12 GB** | 32 GB | `-cmoe --moe-cache-mib 3500` | **131,072** | 10.6 GiB | 55 tok/s | 35 tok/s at 110K | 1,560 tok/s |
+| **8 GB** | 32 GB | `-cmoe --moe-cache-mib 1500` | **65,536** | 6.8 GiB | 35 tok/s | 31 tok/s at 55K | 1,490 tok/s |
+| 8 GB | 32 GB | `-cmoe --moe-cache-mib 300` | 131,072 | 7.5 GiB | 21 tok/s | 19 tok/s at 110K | 1,460 tok/s |
+
 ## Steps
 
 1. **llama.cpp** master `845648f8a`, CUDA build. Local converter fix for the DFlash2 drafter (see FINDINGS.md, 03:11).

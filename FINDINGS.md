@@ -41,6 +41,15 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
 
 ## Log
 
+### 10 Dec 2026: bigger context on small cards (5090 held to each card's memory)
+Each run: wikitext prompt filled near the limit, 200-token answer; peak VRAM sampled every second (nvidia-smi).
+- 16 GB @256K, `-cmoe --moe-cache-mib 3900`: peak 15,068 MiB; short 53 tok/s; 228K prompt read 1,491 tok/s, writing there 40 tok/s.
+- 12 GB @128K, cache 3500: peak 10,852 MiB; short 54.5; 110K read 1,559, writing 35.
+- 8 GB @64K, cache 1500: peak 6,914 MiB; short 35.2; 55K read 1,493, writing 31.
+- 8 GB @128K, cache 300: peak 7,652 MiB; short 21; 110K read 1,462, writing 19 (too slow; 64K recommended).
+- 8 GB @32K, cache 2800 rechecked with a 29K prompt: peak 7,274 MiB (no rise), short 49, writing at depth 44.
+- Over budget: 16 GB@256K cache 6100 peaked 17,268 MiB; 12 GB@128K cache 4800 peaked 12,152 MiB. Filled prompts add 1-2 GB peak.
+
 - 14:10 (8 Dec) ISTA-DASLab GSQ-RCO (gradient-searched per-tensor types, stock Qwen), their files with their Q8_0 n-gram table vs the
   original BF16, our usual tests (`stage7.sh`). KL own / wiki, top-1, GSM8K, MMLU:
   IQ3_XXS (15.5 GB + 21.8 table): 0.136/88.4%, 0.152/85.4%, 194, 288. IQ3_S (16.6 GB): 0.108/89.7%, 0.122/86.9%, 196, 289.
