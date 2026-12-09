@@ -37,8 +37,6 @@ card from the tables below, starts the model, and opens a chat page at http://12
 > at all. To get these speeds, use the installer above or the `llama-server` commands in the tables below.
 
 
-> **Taking over this project?** See [HANDOFF.md](HANDOFF.md) ("Handoff for Aaron's agent").
-
 
 How the llama.cpp GGUF builds of our uncensored Qwen4-35B-A3B (Heretic s6t149, "Blackwell Edition") for 8 / 12 / 16 GB cards were made
 and measured. The model: [BlackwellBoy/Qwen4-35B-A3B-BE-GGUF](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-GGUF) (its card is
