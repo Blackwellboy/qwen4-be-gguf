@@ -50,14 +50,18 @@ One file, one command; only two numbers change with your card and RAM (see below
 With 32 GB of PC RAM, put all experts in RAM (`-cmoe`) and give the card's spare memory to llama.cpp's expert cache
 (`--moe-cache-mib`), which keeps the most used experts on the card. With 16 GB of PC RAM, keep some experts on the card (`-ncmoe`).
 
-| Your card | PC RAM | Flags | Context | Card memory used | Writing speed | Prompt reading |
-|---|---|---|---:|---:|---:|---:|
-| **16 GB** | 32 GB | `-cmoe --moe-cache-mib 7900` | 131,072 | 14.9 GiB | **73-76 tok/s** | 1,160 tok/s |
-| 16 GB | 16 GB | `-ncmoe 21` | 131,072 | 14.7 GiB | 54 tok/s | 1,780 tok/s |
-| **12 GB** | 32 GB | `-cmoe --moe-cache-mib 5700` | 65,536 | 10.9 GiB | **67 tok/s** | 1,140 tok/s |
-| 12 GB | 16 GB | `-ncmoe 26` | 65,536 | 10.7 GiB | 50 tok/s | 1,750 tok/s |
-| **8 GB** | 32 GB | `-cmoe --moe-cache-mib 2800` | 32,768 | 7.1 GiB | **47 tok/s** | 1,040 tok/s |
-| 8 GB | 32 GB | `-ncmoe 33` | 32,768 | 7.0 GiB | 43 tok/s | 1,500 tok/s |
+| Your card | PC RAM | Flags | Context | Card memory used | PC RAM the model uses | Writing speed | Prompt reading |
+|---|---|---|---:|---:|---:|---:|---:|
+| **16 GB** | 32 GB | `-cmoe --moe-cache-mib 7900` | 131,072 | 14.9 GiB | 16.7 GiB | **73-76 tok/s** | 1,160 tok/s |
+| 16 GB | 16 GB | `-ncmoe 21` | 131,072 | 14.7 GiB | 8.8 GiB | 54 tok/s | 1,780 tok/s |
+| **12 GB** | 32 GB | `-cmoe --moe-cache-mib 5700` | 65,536 | 10.9 GiB | 16.7 GiB | **67 tok/s** | 1,140 tok/s |
+| 12 GB | 16 GB | `-ncmoe 26` | 65,536 | 10.7 GiB | 10.8 GiB | 50 tok/s | 1,750 tok/s |
+| **8 GB** | 32 GB | `-cmoe --moe-cache-mib 2800` | 32,768 | 7.1 GiB | 16.7 GiB | **47 tok/s** | 1,040 tok/s |
+| 8 GB | 32 GB | `-ncmoe 33` | 32,768 | 7.0 GiB | 13.5 GiB | 43 tok/s | 1,500 tok/s |
+
+The context column is the recommended size for each card: it is what fits next to the model at that card memory (the context cache
+takes 13.3 KB per token at q8, so 32K = 0.4 GiB, 64K = 0.85 GiB, 128K = 1.7 GiB). "PC RAM the model uses" is the experts the
+layout keeps in RAM (exactly 408 MiB per layer from the file) plus the 0.4 GiB token table; leave a few GB more for Windows or Linux.
 
 The cache trades prompt reading for writing speed: pick the `-ncmoe` line if you mostly paste long documents.
 If your card also drives your monitors, lower `--moe-cache-mib` by 500-1000 or raise `-ncmoe` by 1-2.
@@ -67,8 +71,8 @@ If your card also drives your monitors, lower `--moe-cache-mib` by 500-1000 or r
 
 - Speed: an RTX 5090 running each layout at the card memory shown (all in-use memory per `nvidia-smi`, CUDA runtime included), Ryzen 7 9800X3D, DDR5, `-t 6`, one user, 300-token answers to fresh prompts, thinking off; prompt reading on a 6,700-token prompt.
   A slower card or CPU will be somewhat lower; most of the time goes to the experts on the CPU, so RAM speed matters most.
-- RAM: on the 12 GB layout the model kept 39-49 tok/s with its RAM capped at 10-14 GB. The 11 GB n-gram table in the file is read
-  from disk as needed, so **keep the file on an SSD**. You need roughly the CPU-side experts (0.4 GB per layer in `-ncmoe`, about 18 GB with `-cmoe`) plus 2 GB.
+- RAM: on the `-ncmoe 26` layout the model kept 39-49 tok/s with its RAM capped at 10-14 GB. The 11 GB n-gram table in the file is
+  read from disk as needed and is not counted above, so **keep the file on an SSD**; spare RAM caches it and helps a little.
 - Card memory: everything the process uses on the card per `nvidia-smi`, about 1.4 GiB more than llama.cpp's own buffer report.
 
 </details>
@@ -87,7 +91,7 @@ llama-server -m models/Qwen4-35B-A3B-BE-IQ4_XS.gguf --jinja \
 
 - `-t`: your CPU's physical core count or a little below (6 was fastest on an 8-core 9800X3D; using every thread was slower).
 - `-ub 2048 -b 2048`: reads long prompts about 2.5x faster when experts sit in RAM.
-- Optional: `--spec-type draft-mtp` uses the model's built-in drafter. It sped code up by about a third but prose not at all.
+- Drafting (`--spec-type draft-mtp`) is not worth it on these cards: at the same card memory the expert cache is faster. It only helps code when your card has memory to spare.
 
 ## Quality
 
