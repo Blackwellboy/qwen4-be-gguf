@@ -1,7 +1,24 @@
-# Qwen4-35B-A3B BE: small-card GGUF recipe (private)
+# Qwen4-35B-A3B BE: small-card GGUF recipe
 
 How the llama.cpp GGUF builds of our uncensored Qwen4-35B-A3B (Heretic s6t149, "Blackwell Edition") for 8 / 12 / 16 GB cards were made
-and measured. Findings and the running log: [FINDINGS.md](FINDINGS.md) (mirrors `gguf/GGUF.md` in qwen4-dense-weight-quant, branch findings).
+and measured. The model: [BlackwellBoy/Qwen4-35B-A3B-BE-GGUF](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-GGUF) (its card is
+[hf-README.md](hf-README.md)). Findings and the full running log: [FINDINGS.md](FINDINGS.md).
+
+## Which setup for your card
+
+One file (`Qwen4-35B-A3B-BE-IQ4_XS.gguf`, 31.8 GB). Measured on an RTX 5090 held to each card's memory, Ryzen 7 9800X3D, DDR5:
+
+| Your card | PC RAM | Flags | Context | Card memory used | PC RAM the model uses | Writing speed | Prompt reading |
+|---|---|---|---:|---:|---:|---:|---:|
+| 16 GB | 32 GB | `-cmoe --moe-cache-mib 7900` | 131,072 | 14.9 GiB | 16.7 GiB | 73-76 tok/s | 1,160 tok/s |
+| 16 GB | 16 GB | `-ncmoe 21` | 131,072 | 14.7 GiB | 8.8 GiB | 54 tok/s | 1,780 tok/s |
+| 12 GB | 32 GB | `-cmoe --moe-cache-mib 5700` | 65,536 | 10.9 GiB | 16.7 GiB | 67 tok/s | 1,140 tok/s |
+| 12 GB | 16 GB | `-ncmoe 26` | 65,536 | 10.7 GiB | 10.8 GiB | 50 tok/s | 1,750 tok/s |
+| 8 GB | 32 GB | `-cmoe --moe-cache-mib 2800` | 32,768 | 7.1 GiB | 16.7 GiB | 47 tok/s | 1,040 tok/s |
+| 8 GB | 32 GB | `-ncmoe 33` | 32,768 | 7.0 GiB | 13.5 GiB | 43 tok/s | 1,500 tok/s |
+
+Common flags: `--jinja -ngl 99 -fa on -ctk q8_0 -ctv q8_0 -ub 2048 -b 2048 -t <physical cores>`. Keep the file on an SSD: its 11 GB
+n-gram table is read from disk as needed and is not counted in the RAM column.
 
 ## Steps
 
@@ -12,6 +29,6 @@ and measured. Findings and the running log: [FINDINGS.md](FINDINGS.md) (mirrors 
 5. **Mixes:** `scripts/mkmix.py` writes `mixes/*.txt` (first regex wins). Attention (QSA) Q8_0, GDN in-proj Q6_K, shared expert Q8_0, hyper-connection
    tensors Q8_0, head Q6_K; routed experts set the size. Quantize with `--imatrix ... --exclude-weights ple_conv1d --tensor-type-file mixes/X.txt BF16 OUT Q4_K_M`.
 6. **Measure:** `scripts/eval.sh NAME` (KL/top-1 vs BF16 on own held-out text and wikitext, then GSM8K 200 + MMLU 400), `scripts/score.py` to tabulate,
-   `scripts/spd.py` for speed through llama-server.
+   `scripts/spd.py` / `mc.sh` for speed through llama-server. Comparisons (Unsloth, ISTA GSQ-RCO, Cruz EXL3): `ucompare.sh`, `stage7.sh`, `runkl.sh`.
 
-Big files live on headchef `~/qgguf` (local disk). Never write them into a WSL vhdx without checking the host drive's free space.
+Big files (BF16 GGUF ~113 GB, quants, KL base logits) need a few hundred GB of local disk.

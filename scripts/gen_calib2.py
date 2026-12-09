@@ -3,7 +3,7 @@
 import json,sys,random,time,urllib.request,threading,os,re
 from concurrent.futures import ThreadPoolExecutor
 out,conc=sys.argv[1],int(sys.argv[2]); R=random.Random(7)
-SRC='/home/lagzilla/drafter-ft2-5090/'
+SRC='data/'
 used=set(json.loads(l)['i'] for l in open(SRC+'gen_5090.jsonl'))
 ps=[json.loads(l) for l in open(SRC+'prompts2.jsonl')]; ps=[p for p in ps if p['i'] not in used]
 pick=lambda cat,multi,n:R.sample([p for p in ps if p['cat']==cat and (p['turns']>1)==multi],n)

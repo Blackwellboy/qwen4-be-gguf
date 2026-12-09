@@ -1,5 +1,5 @@
 # splice.py BASE DONOR OUT NAME : copy BASE gguf but take tensor NAME (data + type) from DONOR.
-import sys; sys.path.insert(0,"/home/headchef/qgguf/llama.cpp/gguf-py")
+import sys; sys.path.insert(0,"llama.cpp/gguf-py")
 import gguf
 base,donor,out,name=sys.argv[1:5]
 rb=gguf.GGUFReader(base); rd=gguf.GGUFReader(donor)

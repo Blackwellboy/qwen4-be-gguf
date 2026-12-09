@@ -31,7 +31,7 @@ PLE key/value, indexer. QSA kept highest because the dense-mixed work (6 Dec) fo
 
 `build_calib.py`: 1.56M tokens of the 5090's own generations of our uncensored model (`gen_5090.jsonl`: prose 561K, chat 482K,
 code 361K, multilingual 160K; 30% with thinking), rendered with the chat template. 133K further tokens held out for KL (`own-holdout.txt`).
-imatrix: `llama-imatrix -c 2048 --parse-special --nextn --process-output` on our BF16 GGUF, all 764 chunks, on headchef (`stage1.sh`).
+imatrix: `llama-imatrix -c 2048 --parse-special --nextn --process-output` on our BF16 GGUF, all 764 chunks, on a DGX Spark (`stage1.sh`).
 Note: the older `imatrix-own.gguf` from the dense-mixed work has no expert data (11.8 MB), so it can't drive expert quants.
 
 ## Measuring (`eval.sh`)
@@ -53,9 +53,9 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
   sm_120) loads our IQ4_XS as-is ("Qwen4, MTP block present"). On WSL2 it can't use its RAM expert tier: it pins at most 896 MiB on WSL2
   (`wsl_pin_cap`, q4_os.h:284, "the WSL GPU driver pins about 1 GB"), so at a 16 GB budget it put 5,921 experts in VRAM, 419 in RAM and
   3,900 "read from the drive when picked": 300 tokens in 20.4 s = 14.7 tok/s (llama.cpp on the same PC/budget: 54-75). Not a fair test of
-  Maya; a fair one needs its native Windows build (prebuilt binary needs Aaron's OK, or VS + CUDA on Windows to build it).
-- 02:30 (8 Dec) Cruz (vcruz305) SAGE EXL3 4.65 bpw vs our EXL3 4.5 bpw, same harness: his exllamav3 fork 63dc3d4 (built on headchef
-  `~/qexl`, Aaron approved), `model_diff.py` copy `md_own.py` reading our text (all tokens scored), each pack vs its own BF16 (his vs
+  Maya; a fair one needs its native Windows build (Maya's Windows setup compiles it with VS 2022 + CUDA).
+- 02:30 (8 Dec) Cruz (vcruz305) SAGE EXL3 4.65 bpw vs our EXL3 4.5 bpw, same harness: his exllamav3 fork 63dc3d4 (built on a DGX Spark
+  in its own venv), `model_diff.py` copy `md_own.py` reading our text (all tokens scored), each pack vs its own BF16 (his vs
   Qwen/Qwen4-35B-A3B from HF, ours vs Ours-Heretic-BF16). KL(A,B) / top-1:
   own held-out 16x2048: Cruz 4.65 (BF16 n-gram table) 0.0342 / 93.9%; ours 4.5 (K=4 table) 0.0403 / 93.3%.
   wikitext 32x512: Cruz 0.0471 / 91.7%; ours 0.0532 / 91.65%.
@@ -82,7 +82,7 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
   (their 3-bit mixes beat ours: our IQ3_XXS 26.9 GB 0.155, IQ3_M 29.5 GB 0.098).
 - 23:00 Cruz-style calibration set (`gen_calib2.py`, `calib/own-calib2.txt.gz`): 879 two-turn chats written by our model on the 5090
   (408 multilingual, 374 chat, 59 prose, 38 code; 223 with thinking), 1.24M output tokens; turn 2 is a follow-up in the same language.
-  Queued on headchef (`stage6.sh`): imatrix on it alone and merged with the first set, IQ4_XS from each, usual eval.
+  Queued on a DGX Spark (`stage6.sh`): imatrix on it alone and merged with the first set, IQ4_XS from each, usual eval.
   n-gram table precision: IQ4_XS with the table spliced in at Q8_0 (42.0 GB) and BF16 (`splice.py`), eval queued (`pleq.sh`).
 - 21:40 MoE GPU cache (`--moe-cache-mib`, in our 6 Dec llama.cpp) on the 5090, IQ4_XS, card memory = nvidia-smi total (about 1.4 GiB above
   llama.cpp's buffer report; the old 16 GB layout `-ncmoe 17` @128K really used 16.2 GiB, too much for a 16 GB card). Decode on fresh prompts / prompt reading (6.7K tokens):
@@ -100,12 +100,12 @@ other builds). Then GSM8K 200 + MMLU 400 (`quality.py`, greedy, thinking off) th
   (imatrix-driven per-tensor choice, dense/PLE locked) is WORSE: 0.0711/91.9%, 0.0765/89.7% (it drops some expert tensors to IQ3_S).
   n-gram table at Q2_0 (saves 5 GB): 0.1264/89.7%, 0.1646/86.0% - doubles KL, rejected; keep IQ4_NL.
   Also: IQ3_M 0.098/90.5% (29.5 GB), Q5_K_M 0.036/94.2% (41.0 GB), IQ2_XXS 0.397/80.0% (22.6 GB).
-- 13:40 Recipe repo (private): github.com/Blackwellboy/qwen4-be-gguf (scripts, mixes, this log). Queued on headchef: per-layer expert precision
+- 13:40 Recipe repo: github.com/Blackwellboy/qwen4-be-gguf (scripts, mixes, this log). Queued on a DGX Spark: per-layer expert precision
   (`IQ4_XS-B`: layers 0, 1, 38, 39 experts at Q5_K) and llama-quantize `--target-size` at the same size (imatrix-driven per-tensor choice), both vs IQ4_XS.
   GGUF can't vary precision per expert inside one tensor, so per-layer is the finest split llama.cpp allows. Basalt partial residency vs llama.cpp
   offload not tested: small-card users run llama.cpp/LM Studio on Windows; Basalt has no Windows build. JMNI-Labs' "PLE in host RAM" is what llama.cpp
   already does (`per_layer_token_embd` is a CPU input tensor); their 639K KV in 7 GiB = 11.2 KB/token vs ours 13.3 KB/token at q8 (10 QSA layers + indexer K).
-- 03:30 imatrix running on headchef, 5.5 s per 2048-token chunk once nothing else uses the CPU (a parallel Q8_0 quantize on the
+- 03:30 imatrix running on a DGX Spark, 5.5 s per 2048-token chunk once nothing else uses the CPU (a parallel Q8_0 quantize on the
   same box pushed it into swap: kswapd at 100%, 13 s/chunk). Don't run llama-quantize next to a BF16 imatrix on a 128 GB Spark.
 - 03:11 DFlash2 drafter converted to GGUF (Q8_0, 431 MB). Upstream converter bug: `DFlash2DraftModel` calls the qwen4exp
   `set_vocab`, which uses zero-arg `super()` on the wrong class (TypeError). Local fix in `conversion/qwen.py`: run it with

@@ -1,5 +1,5 @@
 import sys,re,collections
-sys.path.insert(0,'/home/lagzilla/qwen4-gguf/llama.cpp/gguf-py')
+sys.path.insert(0,'llama.cpp/gguf-py')
 from gguf import GGUFReader
 r=GGUFReader(sys.argv[1]); g=collections.Counter(); shapes={}
 for t in r.tensors:
