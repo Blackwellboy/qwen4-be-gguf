@@ -11,7 +11,40 @@ tags:
 pipeline_tag: text-generation
 ---
 
-<p align="center"><img src="assets/banner.png" alt="Qwen4-35B-A3B Blackwell Edition GGUF" width="100%"></p>
+<p align="center"><img src="assets/banner-8-16gb.png" alt="Qwen4-35B-A3B Blackwell Edition GGUF for 8-16 GB cards" width="100%"></p>
+
+## Quick start: install and run in one step
+
+> **Windows 10/11:** download **[install.bat](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-GGUF/resolve/main/install.bat?download=true)** and double-click it.
+> (Windows may warn about a downloaded file: click "More info", then "Run anyway".)
+>
+> **Linux or WSL2:** paste this in a terminal:
+> ```bash
+> curl -fsSL https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-GGUF/resolve/main/install.sh | bash
+> ```
+> **Windows, from PowerShell instead of the .bat:**
+> ```powershell
+> powershell -ExecutionPolicy Bypass -c "irm https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-GGUF/resolve/main/install.ps1 | iex"
+> ```
+
+**What you need:**
+1. An NVIDIA card with **8 GB or more** and a recent driver (**570 or newer**; on WSL2 the Windows driver is all you need).
+2. **32 GB of PC RAM** (16 GB also works with a 12 or 16 GB card, a bit slower; see the table below).
+3. **35 GB free on an SSD** (the model reads part of itself from disk while it runs, so a hard drive will be slow).
+4. Nothing else: the installer brings its own llama.cpp and CUDA runtime.
+
+**What the installer does:** it reads your card's memory and your RAM, then downloads a tested llama.cpp build and the model
+(31.8 GB, and it resumes if the download stops) into a `qwen4-be` folder in your home folder. It picks the measured setting for your
+card from the tables below, starts the model, and opens a chat page at http://127.0.0.1:8080 (an OpenAI-compatible API is at
+`http://127.0.0.1:8080/v1`). On Windows it also adds a **"Qwen4 BE" desktop shortcut** to start it next time; on Linux run
+`~/qwen4-be/start.sh`. For the longest context instead of the fastest speed, run it with `QWEN_MODE=long` (Linux:
+`curl -fsSL https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-GGUF/resolve/main/install.sh | QWEN_MODE=long bash`; Windows: `set QWEN_MODE=long` before running install.bat).
+
+> [!WARNING]
+> **LM Studio, Ollama and Hugging Face's "Use this model" buttons will skip our settings.** They load the model without the
+> expert-offload settings measured here, so expect it to be much slower than the numbers on this page, or not to fit on your card
+> at all. To get these speeds, use the installer above or the `llama-server` commands in the tables below.
+
 
 <p align="center"><b>Have a 32 GB card?</b> <a href="https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE">Qwen4-35B-A3B-BE</a> · <b>On a DGX Spark?</b> <a href="https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-Spark">Qwen4-35B-A3B-BE-Spark</a></p>
 
