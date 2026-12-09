@@ -32,6 +32,28 @@ n-gram table is read from disk as needed and is not counted in the RAM column.
 | **8 GB** | 32 GB | `-cmoe --moe-cache-mib 1500` | **65,536** | 6.8 GiB | 35 tok/s | 31 tok/s at 55K | 1,490 tok/s |
 | 8 GB | 32 GB | `-cmoe --moe-cache-mib 300` | 131,072 | 7.5 GiB | 21 tok/s | 19 tok/s at 110K | 1,460 tok/s |
 
+128K on an 8 GB card works but is slow; 64K is the sweet spot there. A filled prompt raises peak card memory by 1-2 GB, which is why
+these caches are smaller than in the fast table. PC RAM the model uses is 16.7 GiB on all of these.
+
+## Quality (same tests for every file)
+
+Each file against its own full-precision BF16 model, same text, same llama.cpp build, greedy, thinking off.
+
+| File | Size | KL, held-out chat text | KL, wikitext | Same top token | GSM8K, of 200 | MMLU, of 400 |
+|---|---:|---:|---:|---:|---:|---:|
+| **This file, IQ4_XS** | 31.8 GB | **0.064** | **0.066** | 92.4% | 195 | 294 |
+| Unsloth UD-IQ4_XS | 32.0 GB | 0.063 | 0.066 | 92.6% | 194 | 292 |
+| Unsloth UD-Q3_K_XL | 30.9 GB | 0.069 | 0.071 | 91.5% | 196 | 284 |
+| Unsloth UD-IQ3_XXS | 28.7 GB | 0.094 | 0.096 | 90.2% | 197 | 286 |
+| ISTA-DASLab GSQ-RCO IQ3_S | 16.6 GB + 21.8 GB table | 0.108 | 0.122 | 89.7% | 196 | 289 |
+| ISTA-DASLab GSQ-RCO IQ3_XXS | 15.5 GB + 21.8 GB table | 0.136 | 0.152 | 88.4% | 194 | 288 |
+
+At the same size the two IQ4_XS files are level (the differences are inside the error bars). With experts in PC RAM, the smaller
+3-bit files don't buy you anything on these cards, so 4-bit is the one to run. ISTA's files ship their n-gram table separately at Q8_0;
+their "100% recovery" claim is on thinking-on task scores, not KL. MMLU on 400 questions moves by about ±9 from run to run.
+
+Full detail and the other comparisons (Cruz EXL3, drafting, n-gram table precision) are in [FINDINGS.md](FINDINGS.md).
+
 ## Steps
 
 1. **llama.cpp** master `845648f8a`, CUDA build. Local converter fix for the DFlash2 drafter (see FINDINGS.md, 03:11).

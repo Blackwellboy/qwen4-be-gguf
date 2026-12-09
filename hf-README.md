@@ -24,14 +24,16 @@ that run on every token (attention, the context, and as many experts as fit), a 
 model's 11 GB n-gram table is read straight from your SSD. You keep a proper 4-bit model and long context instead of squeezing a
 2-bit file onto the card.
 
-| Your card | PC RAM | Context | Speed |
+| Your card | PC RAM | Fastest setting | Longest context |
 |---|---|---:|---:|
-| **16 GB** | 32 GB | 128K | **75 tok/s** |
-| **12 GB** | 32 GB | 64K | **67 tok/s** |
-| **8 GB** | 32 GB | 32K | **43-47 tok/s** |
+| **16 GB** | 32 GB | **75 tok/s** at 128K | **256K** at 53 tok/s |
+| **12 GB** | 32 GB | **67 tok/s** at 64K | **128K** at 55 tok/s |
+| **8 GB** | 32 GB | **47 tok/s** at 32K | **64K** at 35 tok/s |
 
-Got only 16 GB of PC RAM? 16 GB cards still get 54 tok/s and 12 GB cards 50 tok/s. Quality is a 4-bit model with full-precision
-GSM8K (195 of 200) and 92% of its next-token picks the same as full precision.
+Only 16 GB of PC RAM? A 16 GB card still writes at 54 tok/s and a 12 GB card at 50 tok/s. Quality matches Unsloth's 4-bit on the
+same tests (KL 0.064 vs 0.063, GSM8K 195 vs 194, MMLU 294 vs 292; full table below).
+
+All speeds measured on one PC: an RTX 5090 held to each card's memory, Ryzen 7 9800X3D, DDR5, one user.
 
 One file, one command; only two numbers change with your card and RAM (see below).
 
@@ -129,9 +131,9 @@ The usual advice for a 16 GB card is a 2- or 3-bit file that fits in card memory
 can sit in PC RAM at 43-76 tok/s, and our 3-bit and 2-bit builds lost 2.5-4x more against full precision (table above) while still
 not fitting on an 8 or 12 GB card without offload anyway.
 
-### Compared with Unsloth's GGUFs
+### Compared with Unsloth's and ISTA's GGUFs
 
-Unsloth's [Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) quantizes the original Qwen model. We ran their
+Unsloth's [Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) and ISTA-DASLab's GSQ-RCO GGUFs quantize the original Qwen model. We ran their
 files through exactly the same tests as ours, each against its own full-precision model (theirs against the original BF16, ours against
 our BF16), same text, same llama.cpp build:
 
@@ -141,9 +143,12 @@ our BF16), same text, same llama.cpp build:
 | Unsloth UD-IQ4_XS | 32.0 GB | 0.063 | 0.066 | 92.6% | 194 | 292 |
 | Unsloth UD-Q3_K_XL | 30.9 GB | 0.069 | 0.071 | 91.5% | 196 | 284 |
 | Unsloth UD-IQ3_XXS | 28.7 GB | 0.094 | 0.096 | 90.2% | 197 | 286 |
+| ISTA-DASLab GSQ-RCO IQ3_S | 16.6 GB + 21.8 GB table | 0.108 | 0.122 | 89.7% | 196 | 289 |
+| ISTA-DASLab GSQ-RCO IQ3_XXS | 15.5 GB + 21.8 GB table | 0.136 | 0.152 | 88.4% | 194 | 288 |
 
 At the same size the two IQ4_XS files are level (the differences are inside the error bars). With experts in PC RAM, the smaller
-3-bit files don't buy you anything on these cards, so 4-bit is the one to run.
+3-bit files don't buy you anything on these cards, so 4-bit is the one to run. ISTA's files ship their n-gram table separately at Q8_0;
+their "100% recovery" claim is on thinking-on task scores, not KL. MMLU on 400 questions moves by about ±9 from run to run.
 
 ## How it was made
 
